@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black">
+    <meta name="apple-mobile-web-app-title" content="节拍器">
+    <meta name="mobile-web-app-capable" content="yes">
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🥁</text></svg>">
+    <title>手机节拍器</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            min-height: 100vh;
+            padding: 15px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            -webkit-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+            user-select: none;
+        }
+
+        .metronome-container {
+            background: rgba(0, 0, 0, 0.7);
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            padding: 20px;
+            width: 100%;
+            max-width: 500px;
+            text-align: center;
+        }
+
+        h1 {
+            margin-bottom: 20px;
+            font-size: 1.8rem;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
+        }
+
+        .control-panel {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            padding: 15px;
+            margin-bottom: 20px;
+        }
+
+        .top-controls {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+
+        .control-group {
+            flex: 1;
+            text-align: left;
+        }
+
+        .control-group.vertical {
+            display: flex;
+            flex-direction: column;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+            font-size: 1rem;
+        }
+
+        input[type="number"] {
+            width: 100%;
+            padding: 15px;
+            border: none;
+            border-radius: 8px;
+            background: #444;
+            color: white;
+            font-size: 1.2rem;
+            text-align: center;
+        }
+
+        /* 为手机端显示数字键盘 */
+        input[type="number"] {
+            -webkit-appearance: none;
+            -moz-appearance: textfield;
+        }
+
+        input[type=number]::-webkit-inner-spin-button, 
+        input[type=number]::-webkit-outer-spin-button { 
+            -webkit-appearance: none; 
+            margin: 0; 
+        }
+
+        select {
+            width: 100%;
+            padding: 15px;
+            border: none;
+            border-radius: 8px;
+            background: #444;
+            color: white;
+            font-size: 1rem;
+            margin-top: 5px;
+        }
+
+        .visualizer {
+            margin: 20px 0;
+        }
+
+        .beats-container {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .beat {
+            width: 70px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .beat-segment {
+            height: 30px;
+            background: #ff9800; /* 默认为橙色 */
+            border-radius: 6px;
+            transition: all 0.2s ease;
+            cursor: pointer;
+        }
+
+        .beat-segment.inactive {
+            background: #444; /* 未激活时为灰色 */
+        }
+
+        .main-button-container {
+            margin: 30px 0;
+        }
+
+        .main-button {
+            width: 150px;
+            height: 150px;
+            border-radius: 50%;
+            border: none;
+            font-size: 1.5rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin: 0 auto;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+        }
+
+        .main-button:hover {
+            transform: scale(1.05);
+        }
+
+        .main-button:active {
+            transform: scale(0.95);
+        }
+
+        #start-btn {
+            background: linear-gradient(135deg, #00b09b, #96c93d);
+            color: white;
+        }
+
+        #stop-btn {
+            background: linear-gradient(135deg, #ff416c, #ff4b2b);
+            color: white;
+        }
+
+        .status {
+            font-size: 1.2rem;
+            font-weight: bold;
+            padding: 10px;
+            border-radius: 10px;
+            margin-top: 15px;
+        }
+
+        .status.playing {
+            background: rgba(76, 175, 80, 0.3);
+        }
+
+        .status.stopped {
+            background: rgba(244, 67, 54, 0.3);
+        }
+
+        @media (max-width: 500px) {
+            .metronome-container {
+                padding: 15px;
+            }
+            
+            h1 {
+                font-size: 1.5rem;
+            }
+            
+            .beats-container {
+                gap: 15px;
+            }
+            
+            .beat {
+                width: 60px;
+            }
+            
+            .beat-segment {
+                height: 25px;
+            }
+            
+            .main-button {
+                width: 120px;
+                height: 120px;
+                font-size: 1.2rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="metronome-container">
+        <h1>手机节拍器</h1>
+        
+        <div class="control-panel">
+            <div class="top-controls">
+                <div class="control-group vertical">
+                    <label for="bpm">节拍速度 (BPM):</label>
+                    <input type="number" id="bpm" min="40" max="240" value="120" pattern="[0-9]*" inputmode="numeric">
+                </div>
+                
+                <div class="control-group vertical">
+                    <label for="time-signature">拍号:</label>
+                    <select id="time-signature">
+                        <option value="4/4">4/4 拍</option>
+                        <option value="3/4">3/4 拍</option>
+                        <option value="2/4">2/4 拍</option>
+                        <option value="6/8">6/8 拍</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+        
+        <div class="visualizer">
+            <div class="beats-container" id="beats-container">
+                <!-- 节拍显示将通过JavaScript动态生成 -->
+            </div>
+        </div>
+        
+        <div class="main-button-container">
+            <button class="main-button" id="main-btn">开始</button>
+        </div>
+        
+        <div class="status stopped" id="status">
+            节拍器已停止
+        </div>
+    </div>
+
+    <script>
+        class Metronome {
+            constructor() {
+                // 音频上下文
+                this.audioContext = null;
+                
+                // 状态变量
+                this.isPlaying = false;
+                this.currentBeat = 0;
+                this.timer = null;
+                
+                // 节拍强度控制 (默认所有节拍都为最大强度)
+                this.beatStrengths = {};
+                
+                // DOM元素
+                this.bpmInput = document.getElementById('bpm');
+                this.timeSignatureSelect = document.getElementById('time-signature');
+                this.mainBtn = document.getElementById('main-btn');
+                this.status = document.getElementById('status');
+                this.beatsContainer = document.getElementById('beats-container');
+                
+                // 初始化
+                this.init();
+            }
+            
+            init() {
+                // 绑定事件监听器
+                this.bpmInput.addEventListener('change', () => {
+                    let bpm = parseInt(this.bpmInput.value);
+                    if (isNaN(bpm) || bpm < 40) bpm = 40;
+                    if (bpm > 240) bpm = 240;
+                    
+                    this.bpmInput.value = bpm;
+                });
+                
+                this.timeSignatureSelect.addEventListener('change', () => {
+                    this.updateBeatsDisplay();
+                });
+                
+                this.mainBtn.addEventListener('click', () => {
+                    if (this.isPlaying) {
+                        this.stop();
+                    } else {
+                        this.start();
+                    }
+                });
+                
+                // 初始化节拍显示
+                this.updateBeatsDisplay();
+                
+                // 请求保持屏幕常亮
+                this.keepScreenOn();
+            }
+            
+            // 保持屏幕常亮
+            async keepScreenOn() {
+                if ('wakeLock' in navigator) {
+                    try {
+                        this.wakeLock = await navigator.wakeLock.request('screen');
+                        console.log('屏幕常亮已启用');
+                    } catch (err) {
+                        console.log('屏幕常亮功能不可用:', err);
+                    }
+                }
+            }
+            
+            updateBeatsDisplay() {
+                // 清空现有节拍显示
+                this.beatsContainer.innerHTML = '';
+                
+                // 获取拍号
+                const timeSignature = this.timeSignatureSelect.value;
+                const beatsPerMeasure = parseInt(timeSignature.split('/')[0]);
+                
+                // 创建节拍元素
+                for (let i = 1; i <= beatsPerMeasure; i++) {
+                    const beatElement = document.createElement('div');
+                    beatElement.className = 'beat';
+                    beatElement.id = `beat-${i}`;
+                    
+                    // 如果这是新节拍，初始化为最大强度
+                    if (this.beatStrengths[i] === undefined) {
+                        this.beatStrengths[i] = 3; // 最大强度 (3个橙色方块)
+                    }
+                    
+                    // 为每个节拍创建三个段落，颜色统一
+                    for (let j = 0; j < 3; j++) {
+                        const segment = document.createElement('div');
+                        segment.className = 'beat-segment';
+                        segment.dataset.beat = i;
+                        segment.dataset.level = 3 - j; // 3=强, 2=中, 1=弱 (从顶部到底部)
+                        
+                        // 根据强度设置初始状态
+                        if (this.beatStrengths[i] < (3 - j)) {
+                            segment.classList.add('inactive');
+                        }
+                        
+                        // 添加点击事件
+                        segment.addEventListener('click', () => {
+                            this.toggleSegment(segment);
+                        });
+                        
+                        beatElement.appendChild(segment);
+                    }
+                    
+                    this.beatsContainer.appendChild(beatElement);
+                }
+            }
+            
+            toggleSegment(segment) {
+                const beatNumber = parseInt(segment.dataset.beat);
+                
+                // 切换该节拍的强度 (每次点击增加或减少1/3强度)
+                if (this.beatStrengths[beatNumber] === undefined) {
+                    this.beatStrengths[beatNumber] = 3; // 初始化为最大强度
+                }
+                
+                // 每次点击切换强度等级
+                this.beatStrengths[beatNumber] = (this.beatStrengths[beatNumber] + 1) % 4; // 0-3循环
+                
+                // 更新该节拍的显示
+                const beatElement = document.getElementById(`beat-${beatNumber}`);
+                const segments = beatElement.querySelectorAll('.beat-segment');
+                
+                segments.forEach(seg => {
+                    const segLevel = parseInt(seg.dataset.level);
+                    if (segLevel <= this.beatStrengths[beatNumber]) {
+                        seg.classList.remove('inactive');
+                    } else {
+                        seg.classList.add('inactive');
+                    }
+                });
+            }
+            
+            getBeatVolume(beatNumber) {
+                // 返回该节拍的强度 (0-3)
+                return this.beatStrengths[beatNumber] !== undefined ? this.beatStrengths[beatNumber] : 3; // 默认最大强度
+            }
+            
+            start() {
+                if (this.isPlaying) return;
+                
+                // 初始化音频上下文
+                if (!this.audioContext) {
+                    this.audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                }
+                
+                this.isPlaying = true;
+                this.currentBeat = 0;
+                
+                // 更新UI状态
+                this.mainBtn.textContent = '停止';
+                this.mainBtn.className = 'main-button';
+                this.mainBtn.classList.add('stop-btn');
+                this.status.textContent = '节拍器运行中...';
+                this.status.className = 'status playing';
+                
+                // 开始节拍循环
+                this.scheduleBeat();
+            }
+            
+            stop() {
+                if (!this.isPlaying) return;
+                
+                this.isPlaying = false;
+                clearTimeout(this.timer);
+                
+                // 更新UI状态
+                this.mainBtn.textContent = '开始';
+                this.mainBtn.className = 'main-button';
+                this.mainBtn.classList.add('start-btn');
+                this.status.textContent = '节拍器已停止';
+                this.status.className = 'status stopped';
+                
+                // 重置节拍显示
+                this.resetBeatsDisplay();
+            }
+            
+            scheduleBeat() {
+                if (!this.isPlaying) return;
+                
+                const bpm = parseInt(this.bpmInput.value) || 120;
+                const interval = 60000 / bpm; // 转换为毫秒
+                
+                this.playBeat();
+                
+                this.timer = setTimeout(() => {
+                    this.scheduleBeat();
+                }, interval);
+            }
+            
+            playBeat() {
+                // 获取拍号信息
+                const timeSignature = this.timeSignatureSelect.value;
+                const beatsPerMeasure = parseInt(timeSignature.split('/')[0]);
+                
+                // 重置所有节拍显示
+                this.resetBeatsDisplay();
+                
+                // 计算当前节拍
+                this.currentBeat = (this.currentBeat % beatsPerMeasure) + 1;
+                
+                // 高亮当前节拍
+                const currentBeatElement = document.getElementById(`beat-${this.currentBeat}`);
+                if (currentBeatElement) {
+                    currentBeatElement.style.transform = 'scale(1.1)';
+                    setTimeout(() => {
+                        if (currentBeatElement) {
+                            currentBeatElement.style.transform = 'scale(1)';
+                        }
+                    }, 100);
+                }
+                
+                // 根据节拍强度确定音量
+                const volumeLevel = this.getBeatVolume(this.currentBeat);
+                let frequency;
+                
+                // 根据拍号和节拍位置确定基础频率
+                if (this.currentBeat === 1) {
+                    frequency = 880; // 高音
+                } else if (this.currentBeat === 2 && beatsPerMeasure >= 4) {
+                    frequency = 660; // 中音
+                } else {
+                    frequency = 440; // 低音
+                }
+                
+                // 根据激活的段落数量确定音量 (0-3段)，对应0%-100%音量
+                const volume = volumeLevel / 3;
+                
+                this.playSound(frequency, 100, volume);
+            }
+            
+            resetBeatsDisplay() {
+                const timeSignature = this.timeSignatureSelect.value;
+                const beatsPerMeasure = parseInt(timeSignature.split('/')[0]);
+                
+                for (let i = 1; i <= beatsPerMeasure; i++) {
+                    const beatElement = document.getElementById(`beat-${i}`);
+                    if (beatElement) {
+                        beatElement.style.transform = 'scale(1)';
+                    }
+                }
+            }
+            
+            playSound(frequency, duration, volume) {
+                if (!this.audioContext) return;
+                
+                // 创建振荡器和增益节点
+                const oscillator = this.audioContext.createOscillator();
+                const gainNode = this.audioContext.createGain();
+                
+                // 连接节点
+                oscillator.connect(gainNode);
+                gainNode.connect(this.audioContext.destination);
+                
+                // 设置振荡器参数
+                oscillator.type = 'square';
+                oscillator.frequency.value = frequency;
+                
+                // 根据不同的强度等级设置明显不同的音量
+                // 0段激活: 静音 (0%)
+                // 1段激活: 弱音 (15%)
+                // 2段激活: 中音 (40%)
+                // 3段激活: 强音 (100%)
+                let adjustedVolume;
+                if (volume === 0) {
+                    adjustedVolume = 0;
+                } else if (volume === 1/3) {
+                    adjustedVolume = 0.15;
+                } else if (volume === 2/3) {
+                    adjustedVolume = 0.4;
+                } else {
+                    adjustedVolume = 1.0;
+                }
+                
+                // 设置音量 - 使用线性渐变而不是指数渐变以避免错误
+                gainNode.gain.setValueAtTime(adjustedVolume, this.audioContext.currentTime);
+                gainNode.gain.linearRampToValueAtTime(0, this.audioContext.currentTime + duration / 1000);
+                
+                // 开始和停止振荡器
+                oscillator.start();
+                oscillator.stop(this.audioContext.currentTime + duration / 1000);
+            }
+        }
+
+        // 页面加载完成后初始化节拍器
+        document.addEventListener('DOMContentLoaded', () => {
+            const metronome = new Metronome();
+        });
+    </script>
+</body>
+</html>
